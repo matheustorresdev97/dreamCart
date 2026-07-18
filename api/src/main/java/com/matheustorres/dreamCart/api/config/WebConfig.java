@@ -1,4 +1,4 @@
-package com.matheustorres.dreamCart.config;
+package com.matheustorres.dreamCart.api.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.web.config.EnableSpringDataWebSupport;

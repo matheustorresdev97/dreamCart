@@ -22,9 +22,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.matheustorres.dreamCart.api.config.WebConfig;
 import com.matheustorres.dreamCart.api.dto.response.CategoryResponseDTO;
 import com.matheustorres.dreamCart.api.mapper.CategoryMapper;
-import com.matheustorres.dreamCart.config.WebConfig;
 import com.matheustorres.dreamCart.domain.exception.ResourceNotFoundException;
 import com.matheustorres.dreamCart.domain.model.Category;
 import com.matheustorres.dreamCart.domain.service.CategoryService;
