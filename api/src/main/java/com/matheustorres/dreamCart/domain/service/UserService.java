@@ -1,11 +1,15 @@
 package com.matheustorres.dreamCart.domain.service;
 
+import java.util.Set;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.matheustorres.dreamCart.domain.exception.ResourceNotFoundException;
+import com.matheustorres.dreamCart.domain.model.Role;
 import com.matheustorres.dreamCart.domain.model.User;
+import com.matheustorres.dreamCart.domain.repository.RoleRepository;
 import com.matheustorres.dreamCart.domain.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -14,7 +18,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UserService {
 
+    private static final String DEFAULT_ROLE_NAME = "USER";
+
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
 
     public Page<User> findAll(Pageable pageable) {
         return userRepository.findAll(pageable);
@@ -26,6 +33,9 @@ public class UserService {
     }
 
     public User create(User user) {
+        Role defaultRole = roleRepository.findByName(DEFAULT_ROLE_NAME)
+                .orElseThrow(() -> new ResourceNotFoundException("Role não encontrada: " + DEFAULT_ROLE_NAME));
+        user.setRoles(Set.of(defaultRole));
         return userRepository.save(user);
     }
 
