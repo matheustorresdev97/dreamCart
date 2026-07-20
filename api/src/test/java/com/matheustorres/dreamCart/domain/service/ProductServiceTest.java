@@ -19,6 +19,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import com.matheustorres.dreamCart.domain.exception.InsufficientStockException;
 import com.matheustorres.dreamCart.domain.exception.ResourceNotFoundException;
 import com.matheustorres.dreamCart.domain.model.Category;
 import com.matheustorres.dreamCart.domain.model.Product;
@@ -189,5 +190,29 @@ class ProductServiceTest {
         long result = productService.countProductsByBrandAndName("Nike", "Air Max");
 
         assertThat(result).isEqualTo(3L);
+    }
+
+    @Test
+    void decreaseInventoryReducesStockWhenAvailable() {
+        Product product = new Product();
+        product.setId(1L);
+        product.setInventory(10);
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.save(product)).thenReturn(product);
+
+        Product result = productService.decreaseInventory(1L, 4);
+
+        assertThat(result.getInventory()).isEqualTo(6);
+    }
+
+    @Test
+    void decreaseInventoryThrowsWhenStockIsInsufficient() {
+        Product product = new Product();
+        product.setId(1L);
+        product.setInventory(2);
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+
+        assertThatThrownBy(() -> productService.decreaseInventory(1L, 5))
+                .isInstanceOf(InsufficientStockException.class);
     }
 }

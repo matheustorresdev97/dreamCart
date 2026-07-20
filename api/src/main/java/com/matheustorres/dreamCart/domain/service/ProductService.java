@@ -4,6 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import com.matheustorres.dreamCart.domain.exception.InsufficientStockException;
 import com.matheustorres.dreamCart.domain.exception.ResourceNotFoundException;
 import com.matheustorres.dreamCart.domain.model.Product;
 import com.matheustorres.dreamCart.domain.repository.ProductRepository;
@@ -45,6 +46,15 @@ public class ProductService {
     public void delete(Long id) {
         Product existing = findById(id);
         productRepository.delete(existing);
+    }
+
+    public Product decreaseInventory(Long id, int quantity) {
+        Product product = findById(id);
+        if (product.getInventory() < quantity) {
+            throw new InsufficientStockException("Estoque insuficiente para o produto: " + product.getName());
+        }
+        product.setInventory(product.getInventory() - quantity);
+        return productRepository.save(product);
     }
 
     public Page<Product> getProductByBrandAndName(String brand, String name, Pageable pageable) {
