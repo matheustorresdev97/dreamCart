@@ -4,6 +4,7 @@ import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.matheustorres.dreamCart.domain.exception.ResourceNotFoundException;
@@ -22,6 +23,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public Page<User> findAll(Pageable pageable) {
         return userRepository.findAll(pageable);
@@ -35,6 +37,7 @@ public class UserService {
     public User create(User user) {
         Role defaultRole = roleRepository.findByName(DEFAULT_ROLE_NAME)
                 .orElseThrow(() -> new ResourceNotFoundException("Role não encontrada: " + DEFAULT_ROLE_NAME));
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
         user.setRoles(Set.of(defaultRole));
         return userRepository.save(user);
     }
@@ -44,7 +47,7 @@ public class UserService {
         existing.setFirstName(user.getFirstName());
         existing.setLastName(user.getLastName());
         existing.setEmail(user.getEmail());
-        existing.setPassword(user.getPassword());
+        existing.setPassword(passwordEncoder.encode(user.getPassword()));
         return userRepository.save(existing);
     }
 

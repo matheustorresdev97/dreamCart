@@ -24,3 +24,8 @@ spring:
 
 server:
   port: 8080
+
+security:
+  jwt:
+    secret-key: zn1Z6KB9iijma5UZ4LzLhOJIUWzwOjqXo1K2OHnEOUIN/mHC+StdzMOi2nO9ZfNjYC2k6ZxktgZrw85lRy9cJg==
+    expiration-ms: 86400000
