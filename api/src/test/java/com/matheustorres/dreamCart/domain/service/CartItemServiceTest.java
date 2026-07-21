@@ -79,6 +79,7 @@ class CartItemServiceTest {
 
         when(cartService.findById(1L)).thenReturn(cart);
         when(productService.findById(2L)).thenReturn(product);
+        when(cartItemRepository.save(item)).thenReturn(item);
         when(cartService.save(cart)).thenReturn(cart);
 
         CartItem result = cartItemService.create(item, 1L, 2L);

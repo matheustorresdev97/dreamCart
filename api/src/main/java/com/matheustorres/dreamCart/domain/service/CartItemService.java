@@ -29,14 +29,20 @@ public class CartItemService {
                 .orElseThrow(() -> new ResourceNotFoundException("Item do carrinho não encontrado com id: " + id));
     }
 
+    public boolean isOwner(Long cartItemId, Long userId) {
+        return findById(cartItemId).getCart().getUser().getId().equals(userId);
+    }
+
     public CartItem create(CartItem item, Long cartId, Long productId) {
         Cart cart = cartService.findById(cartId);
         Product product = productService.findById(productId);
         item.setProduct(product);
         item.setUnitPrice(product.getPrice());
-        cart.addItem(item);
+        item.setCart(cart);
+        CartItem saved = cartItemRepository.save(item);
+        cart.addItem(saved);
         cartService.save(cart);
-        return item;
+        return saved;
     }
 
     public CartItem update(Long id, int quantity) {

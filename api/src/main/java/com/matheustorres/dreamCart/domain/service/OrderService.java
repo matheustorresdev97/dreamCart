@@ -34,6 +34,10 @@ public class OrderService {
         return orderRepository.findByUserId(userId, pageable);
     }
 
+    public boolean isOwner(Long orderId, Long userId) {
+        return findById(orderId).getUser().getId().equals(userId);
+    }
+
     public Order create(Order order, Long userId) {
         order.setUser(userService.findById(userId));
         order.setOrderDate(LocalDate.now());

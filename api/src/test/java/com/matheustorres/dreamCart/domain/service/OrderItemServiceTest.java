@@ -82,6 +82,7 @@ class OrderItemServiceTest {
 
         when(orderService.findById(1L)).thenReturn(order);
         when(productService.findById(2L)).thenReturn(product);
+        when(orderItemRepository.save(item)).thenReturn(item);
         when(orderService.recalculateTotal(order)).thenReturn(order);
 
         OrderItem result = orderItemService.create(item, 1L, 2L);

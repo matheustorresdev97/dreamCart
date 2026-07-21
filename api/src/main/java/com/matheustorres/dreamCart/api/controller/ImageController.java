@@ -4,6 +4,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -32,6 +33,7 @@ public class ImageController {
     private final ImageService imageService;
     private final ImageMapper imageMapper;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ImageResponseDTO> create(@Valid @ModelAttribute ImageRequestDTO request,
             @RequestParam("file") MultipartFile file) {
@@ -39,6 +41,7 @@ public class ImageController {
         return ResponseEntity.status(HttpStatus.CREATED).body(imageMapper.toResponseDTO(created));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping(path = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ImageResponseDTO> update(@PathVariable Long id,
             @Valid @ModelAttribute ImageRequestDTO request, @RequestParam("file") MultipartFile file) {
@@ -46,6 +49,7 @@ public class ImageController {
         return ResponseEntity.ok(imageMapper.toResponseDTO(updated));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         imageService.delete(id);

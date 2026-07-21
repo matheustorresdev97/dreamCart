@@ -31,6 +31,10 @@ public class CartService {
                 .orElseThrow(() -> new ResourceNotFoundException("Carrinho não encontrado para o usuário: " + userId));
     }
 
+    public boolean isOwner(Long cartId, Long userId) {
+        return findById(cartId).getUser().getId().equals(userId);
+    }
+
     public Cart create(Cart cart, Long userId) {
         cart.setUser(userService.findById(userId));
         return cartRepository.save(cart);

@@ -29,15 +29,20 @@ public class OrderItemService {
                 .orElseThrow(() -> new ResourceNotFoundException("Item do pedido não encontrado com id: " + id));
     }
 
+    public boolean isOwner(Long orderItemId, Long userId) {
+        return findById(orderItemId).getOrder().getUser().getId().equals(userId);
+    }
+
     public OrderItem create(OrderItem item, Long orderId, Long productId) {
         Order order = orderService.findById(orderId);
         Product product = productService.findById(productId);
         item.setProduct(product);
         item.setPrice(product.getPrice());
         item.setOrder(order);
-        order.getOrderItems().add(item);
+        OrderItem saved = orderItemRepository.save(item);
+        order.getOrderItems().add(saved);
         orderService.recalculateTotal(order);
-        return item;
+        return saved;
     }
 
     public OrderItem update(Long id, int quantity) {

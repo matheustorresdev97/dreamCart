@@ -4,6 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,17 +32,20 @@ public class CartItemController {
     private final CartItemService cartItemService;
     private final CartItemMapper cartItemMapper;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<Page<CartItemResponseDTO>> findAll(Pageable pageable) {
         Page<CartItemResponseDTO> items = cartItemService.findAll(pageable).map(cartItemMapper::toResponseDTO);
         return ResponseEntity.ok(items);
     }
 
+    @PreAuthorize("hasRole('ADMIN') or @cartItemService.isOwner(#id, principal.id)")
     @GetMapping("/{id}")
     public ResponseEntity<CartItemResponseDTO> findById(@PathVariable Long id) {
         return ResponseEntity.ok(cartItemMapper.toResponseDTO(cartItemService.findById(id)));
     }
 
+    @PreAuthorize("hasRole('ADMIN') or @cartService.isOwner(#request.cartId(), principal.id)")
     @PostMapping
     public ResponseEntity<CartItemResponseDTO> create(@Valid @RequestBody CartItemRequestDTO request) {
         CartItem created = cartItemService.create(cartItemMapper.toEntity(request), request.cartId(),
@@ -49,6 +53,7 @@ public class CartItemController {
         return ResponseEntity.status(HttpStatus.CREATED).body(cartItemMapper.toResponseDTO(created));
     }
 
+    @PreAuthorize("hasRole('ADMIN') or @cartItemService.isOwner(#id, principal.id)")
     @PutMapping("/{id}")
     public ResponseEntity<CartItemResponseDTO> update(@PathVariable Long id,
             @Valid @RequestBody CartItemUpdateRequestDTO request) {
@@ -56,6 +61,7 @@ public class CartItemController {
         return ResponseEntity.ok(cartItemMapper.toResponseDTO(updated));
     }
 
+    @PreAuthorize("hasRole('ADMIN') or @cartItemService.isOwner(#id, principal.id)")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         cartItemService.delete(id);
