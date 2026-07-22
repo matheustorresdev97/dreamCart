@@ -1,6 +1,7 @@
 package com.matheustorres.dreamCart.api.dto.response;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public record ProductResponseDTO(
         Long id,
@@ -9,6 +10,7 @@ public record ProductResponseDTO(
         BigDecimal price,
         int inventory,
         String description,
-        CategoryResponseDTO category) {
+        CategoryResponseDTO category,
+        List<Long> imageIds) {
 
 }

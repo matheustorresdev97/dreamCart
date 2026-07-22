@@ -52,7 +52,7 @@ class CartItemControllerTest extends AbstractControllerTest {
     private CartItemResponseDTO responseDTO() {
         CategoryResponseDTO category = CategoryResponseDTO.builder().id(1L).name("Eletrônicos").build();
         ProductResponseDTO product = new ProductResponseDTO(1L, "Notebook", "Dell", BigDecimal.valueOf(1500), 10,
-                "Notebook gamer", category);
+                "Notebook gamer", category, List.of());
         return CartItemResponseDTO.builder()
                 .id(1L)
                 .quantity(2)

@@ -56,7 +56,7 @@ class ProductControllerTest extends AbstractControllerTest {
     private ProductResponseDTO responseDTO() {
         CategoryResponseDTO category = CategoryResponseDTO.builder().id(1L).name("Eletrônicos").build();
         return new ProductResponseDTO(1L, "Notebook", "Dell", BigDecimal.valueOf(1500), 10, "Notebook gamer",
-                category);
+                category, List.of());
     }
 
     @Test
