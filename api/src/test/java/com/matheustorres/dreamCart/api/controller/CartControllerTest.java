@@ -31,17 +31,18 @@ import com.matheustorres.dreamCart.api.mapper.CartMapper;
 import com.matheustorres.dreamCart.domain.exception.ResourceNotFoundException;
 import com.matheustorres.dreamCart.domain.model.Cart;
 import com.matheustorres.dreamCart.domain.service.CartService;
+import com.matheustorres.dreamCart.infra.security.WithMockAppUser;
 
 @WebMvcTest(CartController.class)
 @Import(WebConfig.class)
-@AutoConfigureMockMvc(addFilters = false)
+@AutoConfigureMockMvc
 @WithMockUser(roles = "ADMIN")
 class CartControllerTest extends AbstractControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
+    @MockitoBean(name = "cartService")
     private CartService cartService;
 
     @MockitoBean
@@ -88,6 +89,30 @@ class CartControllerTest extends AbstractControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.user.firstName").value("Matheus"));
+    }
+
+    @Test
+    @WithMockAppUser(id = 5L, roles = "USER")
+    void findByIdAsOwnerReturnsCart() throws Exception {
+        Cart cart = new Cart();
+        CartResponseDTO responseDTO = responseDTO();
+
+        given(cartService.isOwner(1L, 5L)).willReturn(true);
+        given(cartService.findById(1L)).willReturn(cart);
+        given(cartMapper.toResponseDTO(cart)).willReturn(responseDTO);
+
+        mockMvc.perform(get("/api/carts/{id}", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
+    @WithMockAppUser(id = 99L, roles = "USER")
+    void findByIdAsNonOwnerReturnsForbidden() throws Exception {
+        given(cartService.isOwner(1L, 99L)).willReturn(false);
+
+        mockMvc.perform(get("/api/carts/{id}", 1L))
+                .andExpect(status().isForbidden());
     }
 
     @Test

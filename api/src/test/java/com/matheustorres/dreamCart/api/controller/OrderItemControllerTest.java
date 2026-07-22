@@ -36,7 +36,7 @@ import com.matheustorres.dreamCart.domain.service.OrderItemService;
 
 @WebMvcTest(OrderItemController.class)
 @Import(WebConfig.class)
-@AutoConfigureMockMvc(addFilters = false)
+@AutoConfigureMockMvc
 @WithMockUser(roles = "ADMIN")
 class OrderItemControllerTest extends AbstractControllerTest {
 

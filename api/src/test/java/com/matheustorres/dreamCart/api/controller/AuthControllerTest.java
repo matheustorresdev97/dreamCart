@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,7 +23,7 @@ import com.matheustorres.dreamCart.domain.service.AuthService;
 import com.matheustorres.dreamCart.domain.service.UserService;
 
 @WebMvcTest(AuthController.class)
-@AutoConfigureMockMvc(addFilters = false)
+@AutoConfigureMockMvc
 class AuthControllerTest extends AbstractControllerTest {
 
     @Autowired
@@ -61,6 +62,19 @@ class AuthControllerTest extends AbstractControllerTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.email").value("ana@example.com"))
                 .andExpect(jsonPath("$.password").doesNotExist());
+    }
+
+    @Test
+    void registerReturnsConflictWhenEmailAlreadyExists() throws Exception {
+        given(userMapper.toEntity(any())).willReturn(new User());
+        given(userService.create(any())).willThrow(new DataIntegrityViolationException("duplicate entry"));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Ana","lastName":"Silva","email":"ana@example.com","password":"secret123"}
+                                """))
+                .andExpect(status().isConflict());
     }
 
     @Test

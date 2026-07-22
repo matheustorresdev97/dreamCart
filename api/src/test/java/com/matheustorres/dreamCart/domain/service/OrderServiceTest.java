@@ -81,6 +81,28 @@ class OrderServiceTest {
     }
 
     @Test
+    void isOwnerReturnsTrueWhenOrderBelongsToUser() {
+        User user = new User();
+        user.setId(3L);
+        Order order = new Order();
+        order.setUser(user);
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        assertThat(orderService.isOwner(1L, 3L)).isTrue();
+    }
+
+    @Test
+    void isOwnerReturnsFalseWhenOrderBelongsToAnotherUser() {
+        User user = new User();
+        user.setId(3L);
+        Order order = new Order();
+        order.setUser(user);
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        assertThat(orderService.isOwner(1L, 99L)).isFalse();
+    }
+
+    @Test
     void createResolvesUserSetsDefaultsAndSaves() {
         User user = new User();
         user.setId(3L);

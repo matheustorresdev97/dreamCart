@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.matheustorres.dreamCart.domain.exception.InvalidCredentialsException;
 import com.matheustorres.dreamCart.domain.exception.ResourceNotFoundException;
 import com.matheustorres.dreamCart.domain.model.Role;
 import com.matheustorres.dreamCart.domain.model.User;
@@ -42,12 +43,20 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    public User update(Long id, User user) {
+    public User updateProfile(Long id, String firstName, String lastName, String email) {
         User existing = findById(id);
-        existing.setFirstName(user.getFirstName());
-        existing.setLastName(user.getLastName());
-        existing.setEmail(user.getEmail());
-        existing.setPassword(passwordEncoder.encode(user.getPassword()));
+        existing.setFirstName(firstName);
+        existing.setLastName(lastName);
+        existing.setEmail(email);
+        return userRepository.save(existing);
+    }
+
+    public User updatePassword(Long id, String currentPassword, String newPassword) {
+        User existing = findById(id);
+        if (!passwordEncoder.matches(currentPassword, existing.getPassword())) {
+            throw new InvalidCredentialsException("Senha atual incorreta");
+        }
+        existing.setPassword(passwordEncoder.encode(newPassword));
         return userRepository.save(existing);
     }
 

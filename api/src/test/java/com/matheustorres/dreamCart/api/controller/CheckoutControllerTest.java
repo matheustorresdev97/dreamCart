@@ -31,7 +31,7 @@ import com.matheustorres.dreamCart.domain.service.CheckoutService;
 
 @WebMvcTest(CheckoutController.class)
 @Import(WebConfig.class)
-@AutoConfigureMockMvc(addFilters = false)
+@AutoConfigureMockMvc
 @WithMockUser(roles = "ADMIN")
 class CheckoutControllerTest extends AbstractControllerTest {
 

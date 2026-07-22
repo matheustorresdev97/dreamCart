@@ -25,6 +25,7 @@ import com.matheustorres.dreamCart.domain.exception.ResourceNotFoundException;
 import com.matheustorres.dreamCart.domain.model.Order;
 import com.matheustorres.dreamCart.domain.model.OrderItem;
 import com.matheustorres.dreamCart.domain.model.Product;
+import com.matheustorres.dreamCart.domain.model.User;
 import com.matheustorres.dreamCart.domain.repository.OrderItemRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -69,6 +70,32 @@ class OrderItemServiceTest {
 
         assertThatThrownBy(() -> orderItemService.findById(1L))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void isOwnerReturnsTrueWhenOrderItemBelongsToUser() {
+        User user = new User();
+        user.setId(3L);
+        Order order = new Order();
+        order.setUser(user);
+        OrderItem item = new OrderItem();
+        item.setOrder(order);
+        when(orderItemRepository.findById(1L)).thenReturn(Optional.of(item));
+
+        assertThat(orderItemService.isOwner(1L, 3L)).isTrue();
+    }
+
+    @Test
+    void isOwnerReturnsFalseWhenOrderItemBelongsToAnotherUser() {
+        User user = new User();
+        user.setId(3L);
+        Order order = new Order();
+        order.setUser(user);
+        OrderItem item = new OrderItem();
+        item.setOrder(order);
+        when(orderItemRepository.findById(1L)).thenReturn(Optional.of(item));
+
+        assertThat(orderItemService.isOwner(1L, 99L)).isFalse();
     }
 
     @Test

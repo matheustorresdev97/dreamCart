@@ -13,8 +13,11 @@ import com.matheustorres.dreamCart.api.mapper.OrderMapper;
 import com.matheustorres.dreamCart.domain.model.Order;
 import com.matheustorres.dreamCart.domain.service.CheckoutService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "Checkout", description = "Fecha o carrinho do usuário e gera um pedido")
 @RestController
 @RequestMapping("/api/checkout")
 @RequiredArgsConstructor
@@ -23,6 +26,8 @@ public class CheckoutController {
     private final CheckoutService checkoutService;
     private final OrderMapper orderMapper;
 
+    @Operation(summary = "Fazer checkout do carrinho", description = "Requer ser o próprio usuário ou ADMIN. "
+            + "Falha com 409 se o carrinho estiver vazio ou 409 se faltar estoque.")
     @PreAuthorize("hasRole('ADMIN') or #userId == principal.id")
     @PostMapping("/{userId}")
     public ResponseEntity<OrderResponseDTO> checkout(@PathVariable Long userId) {

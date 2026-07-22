@@ -22,9 +22,12 @@ import com.matheustorres.dreamCart.api.mapper.ImageMapper;
 import com.matheustorres.dreamCart.domain.model.Image;
 import com.matheustorres.dreamCart.domain.service.ImageService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "Images", description = "Upload/download de imagens de produto - escrita restrita a ADMIN")
 @RestController
 @RequestMapping("/api/images")
 @RequiredArgsConstructor
@@ -33,6 +36,8 @@ public class ImageController {
     private final ImageService imageService;
     private final ImageMapper imageMapper;
 
+    @Operation(summary = "Enviar imagem para um produto", description = "Requer ADMIN. multipart/form-data com "
+            + "os campos 'productId' e 'file'.")
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ImageResponseDTO> create(@Valid @ModelAttribute ImageRequestDTO request,
@@ -41,6 +46,7 @@ public class ImageController {
         return ResponseEntity.status(HttpStatus.CREATED).body(imageMapper.toResponseDTO(created));
     }
 
+    @Operation(summary = "Substituir a imagem de um produto", description = "Requer ADMIN.")
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping(path = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ImageResponseDTO> update(@PathVariable Long id,
@@ -49,6 +55,7 @@ public class ImageController {
         return ResponseEntity.ok(imageMapper.toResponseDTO(updated));
     }
 
+    @Operation(summary = "Excluir imagem", description = "Requer ADMIN.")
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
@@ -56,6 +63,7 @@ public class ImageController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Baixar o arquivo da imagem", description = "Requer estar autenticado.")
     @GetMapping("/{id}/download")
     public ResponseEntity<byte[]> download(@PathVariable Long id) {
         Image image = imageService.findById(id);

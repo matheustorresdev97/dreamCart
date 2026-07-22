@@ -20,6 +20,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -33,7 +34,7 @@ import com.matheustorres.dreamCart.domain.service.CategoryService;
 
 @WebMvcTest(CategoryController.class)
 @Import(WebConfig.class)
-@AutoConfigureMockMvc(addFilters = false)
+@AutoConfigureMockMvc
 @WithMockUser(roles = "ADMIN")
 class CategoryControllerTest extends AbstractControllerTest {
 
@@ -85,6 +86,24 @@ class CategoryControllerTest extends AbstractControllerTest {
 
         mockMvc.perform(get("/api/categories/{id}", 99L))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void findAllAsAnonymousReturnsOk() throws Exception {
+        given(categoryService.findAll(any())).willReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/categories"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void createAsAnonymousReturnsUnauthorized() throws Exception {
+        mockMvc.perform(post("/api/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Eletrônicos\"}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

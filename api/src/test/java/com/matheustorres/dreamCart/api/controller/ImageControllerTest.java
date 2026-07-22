@@ -28,7 +28,7 @@ import com.matheustorres.dreamCart.domain.model.Image;
 import com.matheustorres.dreamCart.domain.service.ImageService;
 
 @WebMvcTest(ImageController.class)
-@AutoConfigureMockMvc(addFilters = false)
+@AutoConfigureMockMvc
 @WithMockUser(roles = "ADMIN")
 class ImageControllerTest extends AbstractControllerTest {
 

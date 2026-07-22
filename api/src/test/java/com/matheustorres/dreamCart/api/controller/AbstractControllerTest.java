@@ -1,17 +1,27 @@
 package com.matheustorres.dreamCart.api.controller;
 
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import com.matheustorres.dreamCart.api.config.SecurityConfig;
 import com.matheustorres.dreamCart.infra.security.CustomUserDetailsService;
+import com.matheustorres.dreamCart.infra.security.JwtAccessDeniedHandler;
+import com.matheustorres.dreamCart.infra.security.JwtAuthenticationEntryPoint;
+import com.matheustorres.dreamCart.infra.security.JwtAuthenticationFilter;
 import com.matheustorres.dreamCart.infra.security.JwtService;
 
 /**
- * SecurityConfig é sempre carregado pelo @WebMvcTest (ele não filtra @Configuration),
- * e exige JwtAuthenticationFilter -> JwtService/CustomUserDetailsService, que são
- * @Service e ficam fora da fatia de teste. Mockar os dois aqui resolve o contexto para
- * qualquer teste de controller sem precisar simular nada (nenhum teste envia header
- * Authorization, então JwtAuthenticationFilter nunca usa esses mocks de verdade).
+ * @WebMvcTest só escaneia @Controller/@ControllerAdvice — @Configuration (como o
+ * SecurityConfig do projeto) NÃO é carregado automaticamente, então sem esse @Import
+ * o Spring Boot substitui por uma SecurityFilterChain padrão sua e @EnableMethodSecurity
+ * nunca é ativado: todo @PreAuthorize vira um no-op silencioso nos testes. Importamos o
+ * SecurityConfig real para que hasRole(...)/isOwner(...) sejam de fato avaliados.
+ * JwtService/CustomUserDetailsService são mockados só para satisfazer o construtor de
+ * JwtAuthenticationFilter (nenhum teste envia header Authorization, então esses mocks
+ * nunca são realmente exercitados).
  */
+@Import({ SecurityConfig.class, JwtAuthenticationFilter.class, JwtAuthenticationEntryPoint.class,
+        JwtAccessDeniedHandler.class })
 public abstract class AbstractControllerTest {
 
     @MockitoBean

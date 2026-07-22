@@ -21,9 +21,12 @@ import com.matheustorres.dreamCart.api.mapper.OrderMapper;
 import com.matheustorres.dreamCart.domain.model.Order;
 import com.matheustorres.dreamCart.domain.service.OrderService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "Orders", description = "Pedidos - dono do recurso ou ADMIN (status/exclusão só ADMIN)")
 @RestController
 @RequestMapping("/api/orders")
 @RequiredArgsConstructor
@@ -32,6 +35,7 @@ public class OrderController {
     private final OrderService orderService;
     private final OrderMapper orderMapper;
 
+    @Operation(summary = "Listar todos os pedidos", description = "Requer ADMIN.")
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<Page<OrderResponseDTO>> findAll(Pageable pageable) {
@@ -39,12 +43,14 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
+    @Operation(summary = "Buscar pedido por id", description = "Requer ser o dono do pedido ou ADMIN.")
     @PreAuthorize("hasRole('ADMIN') or @orderService.isOwner(#id, principal.id)")
     @GetMapping("/{id}")
     public ResponseEntity<OrderResponseDTO> findById(@PathVariable Long id) {
         return ResponseEntity.ok(orderMapper.toResponseDTO(orderService.findById(id)));
     }
 
+    @Operation(summary = "Listar pedidos de um usuário", description = "Requer ser o próprio usuário ou ADMIN.")
     @PreAuthorize("hasRole('ADMIN') or #userId == principal.id")
     @GetMapping("/user/{userId}")
     public ResponseEntity<Page<OrderResponseDTO>> findByUserId(@PathVariable Long userId, Pageable pageable) {
@@ -52,6 +58,8 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
+    @Operation(summary = "Criar pedido manualmente", description = "Requer que o userId do corpo seja o próprio "
+            + "usuário ou ADMIN. Alternativa ao fluxo de checkout - nasce vazio, sem itens.")
     @PreAuthorize("hasRole('ADMIN') or #request.userId() == principal.id")
     @PostMapping
     public ResponseEntity<OrderResponseDTO> create(@Valid @RequestBody OrderRequestDTO request) {
@@ -59,6 +67,7 @@ public class OrderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toResponseDTO(created));
     }
 
+    @Operation(summary = "Atualizar status do pedido", description = "Requer ADMIN.")
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}/status")
     public ResponseEntity<OrderResponseDTO> updateStatus(@PathVariable Long id,
@@ -67,6 +76,7 @@ public class OrderController {
         return ResponseEntity.ok(orderMapper.toResponseDTO(updated));
     }
 
+    @Operation(summary = "Excluir pedido", description = "Requer ADMIN.")
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

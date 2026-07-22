@@ -21,6 +21,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,7 +36,7 @@ import com.matheustorres.dreamCart.domain.service.ProductService;
 
 @WebMvcTest(ProductController.class)
 @Import(WebConfig.class)
-@AutoConfigureMockMvc(addFilters = false)
+@AutoConfigureMockMvc
 @WithMockUser(roles = "ADMIN")
 class ProductControllerTest extends AbstractControllerTest {
 
@@ -96,6 +97,24 @@ class ProductControllerTest extends AbstractControllerTest {
 
         mockMvc.perform(get("/api/products/{id}", 99L))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void findAllAsAnonymousReturnsOk() throws Exception {
+        given(productService.findAll(any())).willReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/products"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void createAsAnonymousReturnsUnauthorized() throws Exception {
+        mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(REQUEST_JSON))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

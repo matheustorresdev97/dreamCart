@@ -83,6 +83,28 @@ class CartServiceTest {
     }
 
     @Test
+    void isOwnerReturnsTrueWhenCartBelongsToUser() {
+        User user = new User();
+        user.setId(5L);
+        Cart cart = new Cart();
+        cart.setUser(user);
+        when(cartRepository.findById(1L)).thenReturn(Optional.of(cart));
+
+        assertThat(cartService.isOwner(1L, 5L)).isTrue();
+    }
+
+    @Test
+    void isOwnerReturnsFalseWhenCartBelongsToAnotherUser() {
+        User user = new User();
+        user.setId(5L);
+        Cart cart = new Cart();
+        cart.setUser(user);
+        when(cartRepository.findById(1L)).thenReturn(Optional.of(cart));
+
+        assertThat(cartService.isOwner(1L, 99L)).isFalse();
+    }
+
+    @Test
     void createResolvesUserAndSavesCart() {
         User user = new User();
         user.setId(5L);

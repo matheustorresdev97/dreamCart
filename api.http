@@ -1,0 +1,533 @@
+### dreamCart API - roteiro de testes manuais
+###
+### Como usar:
+### - VS Code: extensão "REST Client" (humao.rest-client) - clique em "Send Request" acima de cada bloco.
+### - IntelliJ/Ultimate: suporte nativo a arquivos .http.
+### - Rode os blocos em ordem: os de baixo dependem de variáveis capturadas nos de cima
+###   (ex.: {{login.response.body.$.token}} usa a resposta do bloco "# @name login").
+### - Suba a aplicação antes (mvn spring-boot:run) e garanta o MySQL local rodando.
+###
+### Autorização por role/dono (ver SECURITY.md para detalhes):
+### - Endpoints de escrita em catálogo/pedidos/contas = ADMIN.
+### - Endpoints de carrinho/pedido/checkout/perfil = dono do recurso OU ADMIN.
+### - GET de /api/products/** e /api/categories/** são públicos (não precisam de token).
+### - POST /api/users (criação administrativa de conta) = ADMIN. Auto-cadastro fica em
+###   /api/auth/register, que continua público.
+### - PUT /api/users/{id} só altera nome/email; troca de senha tem endpoint próprio
+###   (PUT /api/users/{id}/password), que exige a senha atual.
+### - Todo usuário novo nasce com role USER (não existe endpoint para criar ADMIN).
+###   Para testar os blocos marcados "requer ADMIN", promova o usuário no banco:
+###     INSERT INTO tb_user_role (user_id, role_id)
+###     SELECT <id_do_usuario>, id FROM tb_role WHERE name = 'ADMIN';
+###   e faça login de novo (o token carrega as roles no momento do login).
+
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### ============================================================
+### SWAGGER / OPENAPI
+### ============================================================
+
+### UI interativa (abra no navegador, não precisa rodar via REST Client)
+GET {{baseUrl}}/swagger-ui/index.html
+
+### Documento OpenAPI cru (JSON)
+GET {{baseUrl}}/v3/api-docs
+
+
+### ============================================================
+### AUTH - /api/auth (públicos)
+### ============================================================
+
+### Registrar usuário principal (fica com role USER)
+# @name registerUser1
+POST {{baseUrl}}/api/auth/register
+Content-Type: {{contentType}}
+
+{
+  "firstName": "Ana",
+  "lastName": "Silva",
+  "email": "ana@example.com",
+  "password": "secret123"
+}
+
+### Registrar segundo usuário (para demonstrar os 403 de "não é dono")
+# @name registerUser2
+POST {{baseUrl}}/api/auth/register
+Content-Type: {{contentType}}
+
+{
+  "firstName": "Bruno",
+  "lastName": "Costa",
+  "email": "bruno@example.com",
+  "password": "secret123"
+}
+
+### Registrar de novo com o mesmo email -> 409 Conflict
+POST {{baseUrl}}/api/auth/register
+Content-Type: {{contentType}}
+
+{
+  "firstName": "Ana",
+  "lastName": "Silva",
+  "email": "ana@example.com",
+  "password": "secret123"
+}
+
+### Login usuário 1 - captura o token em @token
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "ana@example.com",
+  "password": "secret123"
+}
+
+@token = {{login.response.body.$.token}}
+@userId = {{registerUser1.response.body.$.id}}
+
+### Login usuário 2 - captura o token em @token2 (útil para testar 403 de "outro usuário")
+# @name login2
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "bruno@example.com",
+  "password": "secret123"
+}
+
+@token2 = {{login2.response.body.$.token}}
+
+### Login com senha errada -> 401
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "ana@example.com",
+  "password": "senhaErrada"
+}
+
+### Login com email inválido -> 400 (falha de validação)
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "nao-e-email",
+  "password": "secret123"
+}
+
+### Depois de promover o usuário 1 a ADMIN no banco (ver instruções no topo do arquivo),
+### logue de novo para pegar um token com ROLE_ADMIN:
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "ana@example.com",
+  "password": "secret123"
+}
+
+@adminToken = {{loginAdmin.response.body.$.token}}
+
+
+### ============================================================
+### USERS - /api/users (criação/exclusão = ADMIN; perfil/senha = dono OU ADMIN)
+### ============================================================
+
+### Listar todos os usuários (requer ADMIN)
+GET {{baseUrl}}/api/users?page=0&size=10
+Authorization: Bearer {{adminToken}}
+
+### Buscar o próprio usuário (dono OU ADMIN)
+GET {{baseUrl}}/api/users/{{userId}}
+Authorization: Bearer {{token}}
+
+### Buscar outro usuário sendo USER comum -> 403 Forbidden
+GET {{baseUrl}}/api/users/{{userId}}
+Authorization: Bearer {{token2}}
+
+### Criar usuário via gestão administrativa (requer ADMIN - diferente de /api/auth/register)
+POST {{baseUrl}}/api/users
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "firstName": "Carla",
+  "lastName": "Souza",
+  "email": "carla@example.com",
+  "password": "secret123"
+}
+
+### Criar usuário sendo USER comum -> 403 Forbidden
+POST {{baseUrl}}/api/users
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "firstName": "Outra",
+  "lastName": "Conta",
+  "email": "outra@example.com",
+  "password": "secret123"
+}
+
+### Atualizar o próprio perfil - nome/email (dono OU ADMIN, não mexe em senha)
+PUT {{baseUrl}}/api/users/{{userId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "firstName": "Ana",
+  "lastName": "Silva Atualizada",
+  "email": "ana@example.com"
+}
+
+### Trocar a própria senha (dono OU ADMIN, exige a senha atual correta)
+PUT {{baseUrl}}/api/users/{{userId}}/password
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "currentPassword": "secret123",
+  "newPassword": "novaSenha456"
+}
+
+### Trocar senha com a senha atual errada -> 401 Unauthorized
+PUT {{baseUrl}}/api/users/{{userId}}/password
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "currentPassword": "senhaErrada",
+  "newPassword": "novaSenha456"
+}
+
+### Excluir usuário (requer ADMIN)
+DELETE {{baseUrl}}/api/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+
+
+### ============================================================
+### CATEGORIES - /api/categories (leitura pública, escrita = ADMIN)
+### ============================================================
+
+### Criar categoria (requer ADMIN)
+# @name createCategory
+POST {{baseUrl}}/api/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "name": "Eletrônicos"
+}
+
+@categoryId = {{createCategory.response.body.$.id}}
+
+### Listar categorias - público, sem Authorization nenhuma (navegação anônima do catálogo)
+GET {{baseUrl}}/api/categories?page=0&size=10
+
+### Buscar categoria por id - público
+GET {{baseUrl}}/api/categories/{{categoryId}}
+
+### Buscar categoria por nome - público
+GET {{baseUrl}}/api/categories/search?name=Eletrônicos
+
+### Atualizar categoria (requer ADMIN)
+PUT {{baseUrl}}/api/categories/{{categoryId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "name": "Eletrônicos e Informática"
+}
+
+### Excluir categoria (requer ADMIN) - deixe para o final, produtos abaixo usam {{categoryId}}
+# DELETE {{baseUrl}}/api/categories/{{categoryId}}
+# Authorization: Bearer {{adminToken}}
+
+
+### ============================================================
+### PRODUCTS - /api/products (leitura pública, escrita = ADMIN)
+### ============================================================
+
+### Criar produto (requer ADMIN)
+# @name createProduct
+POST {{baseUrl}}/api/products
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "name": "Notebook Gamer",
+  "brand": "Dell",
+  "price": 4599.90,
+  "inventory": 15,
+  "description": "Notebook gamer 16GB RAM, RTX",
+  "categoryId": {{categoryId}}
+}
+
+@productId = {{createProduct.response.body.$.id}}
+
+### Listar produtos - público, sem Authorization nenhuma (navegação anônima do catálogo)
+GET {{baseUrl}}/api/products?page=0&size=10
+
+### Buscar produto por id - público
+GET {{baseUrl}}/api/products/{{productId}}
+
+### Buscar produto inexistente -> 404 (público)
+GET {{baseUrl}}/api/products/999999
+
+### Atualizar produto (requer ADMIN)
+PUT {{baseUrl}}/api/products/{{productId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "name": "Notebook Gamer Pro",
+  "brand": "Dell",
+  "price": 4899.90,
+  "inventory": 12,
+  "description": "Notebook gamer 32GB RAM, RTX",
+  "categoryId": {{categoryId}}
+}
+
+### Buscar por marca e nome - público
+GET {{baseUrl}}/api/products/search/brand-and-name?brand=Dell&name=Notebook&page=0&size=10
+
+### Buscar por categoria e marca - público
+GET {{baseUrl}}/api/products/search/category-and-brand?categoryId={{categoryId}}&brand=Dell&page=0&size=10
+
+### Buscar por nome - público
+GET {{baseUrl}}/api/products/search/name?name=Notebook&page=0&size=10
+
+### Buscar por marca - público
+GET {{baseUrl}}/api/products/search/brand?brand=Dell&page=0&size=10
+
+### Buscar por categoria - público
+GET {{baseUrl}}/api/products/search/category?categoryId={{categoryId}}&page=0&size=10
+
+### Contar produtos por marca e nome - público
+GET {{baseUrl}}/api/products/count?brand=Dell&name=Notebook
+
+### Excluir produto (requer ADMIN) - deixe comentado se for testar Images/Cart abaixo
+# DELETE {{baseUrl}}/api/products/{{productId}}
+# Authorization: Bearer {{adminToken}}
+
+
+### ============================================================
+### IMAGES - /api/images (multipart/form-data, requer ADMIN para escrita)
+### ============================================================
+### Ajuste o caminho do arquivo em "< ./caminho/para/imagem.jpg" antes de rodar.
+
+### Enviar imagem para o produto criado acima
+# @name createImage
+POST {{baseUrl}}/api/images
+Content-Type: multipart/form-data; boundary=----dreamCartBoundary
+Authorization: Bearer {{adminToken}}
+
+------dreamCartBoundary
+Content-Disposition: form-data; name="productId"
+
+{{productId}}
+------dreamCartBoundary
+Content-Disposition: form-data; name="file"; filename="produto.jpg"
+Content-Type: image/jpeg
+
+< ./produto.jpg
+------dreamCartBoundary--
+
+@imageId = {{createImage.response.body.$.id}}
+
+### Baixar a imagem enviada
+GET {{baseUrl}}/api/images/{{imageId}}/download
+Authorization: Bearer {{token}}
+
+### Atualizar imagem (substitui o arquivo)
+PUT {{baseUrl}}/api/images/{{imageId}}
+Content-Type: multipart/form-data; boundary=----dreamCartBoundary
+Authorization: Bearer {{adminToken}}
+
+------dreamCartBoundary
+Content-Disposition: form-data; name="productId"
+
+{{productId}}
+------dreamCartBoundary
+Content-Disposition: form-data; name="file"; filename="produto-novo.jpg"
+Content-Type: image/jpeg
+
+< ./produto.jpg
+------dreamCartBoundary--
+
+### Excluir imagem (requer ADMIN)
+DELETE {{baseUrl}}/api/images/{{imageId}}
+Authorization: Bearer {{adminToken}}
+
+
+### ============================================================
+### CARTS - /api/carts (dono OU ADMIN, exceto findAll que é só ADMIN)
+### ============================================================
+
+### Criar carrinho para o usuário logado
+# @name createCart
+POST {{baseUrl}}/api/carts
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "userId": {{userId}}
+}
+
+@cartId = {{createCart.response.body.$.id}}
+
+### Listar todos os carrinhos (requer ADMIN)
+GET {{baseUrl}}/api/carts?page=0&size=10
+Authorization: Bearer {{adminToken}}
+
+### Buscar carrinho por id (dono)
+GET {{baseUrl}}/api/carts/{{cartId}}
+Authorization: Bearer {{token}}
+
+### Buscar o mesmo carrinho como usuário 2 -> 403 Forbidden
+GET {{baseUrl}}/api/carts/{{cartId}}
+Authorization: Bearer {{token2}}
+
+### Buscar carrinho pelo id do usuário
+GET {{baseUrl}}/api/carts/user/{{userId}}
+Authorization: Bearer {{token}}
+
+
+### ============================================================
+### CART-ITEMS - /api/cart-items (dono OU ADMIN, exceto findAll)
+### ============================================================
+
+### Adicionar item ao carrinho
+# @name createCartItem
+POST {{baseUrl}}/api/cart-items
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "cartId": {{cartId}},
+  "productId": {{productId}},
+  "quantity": 2
+}
+
+@cartItemId = {{createCartItem.response.body.$.id}}
+
+### Listar todos os itens de carrinho (requer ADMIN)
+GET {{baseUrl}}/api/cart-items?page=0&size=10
+Authorization: Bearer {{adminToken}}
+
+### Buscar item de carrinho por id (dono)
+GET {{baseUrl}}/api/cart-items/{{cartItemId}}
+Authorization: Bearer {{token}}
+
+### Atualizar quantidade do item
+PUT {{baseUrl}}/api/cart-items/{{cartItemId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "quantity": 5
+}
+
+### Remover item do carrinho (rode DEPOIS de testar o checkout, ou comente para manter o carrinho populado)
+# DELETE {{baseUrl}}/api/cart-items/{{cartItemId}}
+# Authorization: Bearer {{token}}
+
+
+### ============================================================
+### CHECKOUT - /api/checkout (dono OU ADMIN)
+### ============================================================
+
+### Fecha o carrinho do usuário logado e gera um pedido (requer itens no carrinho e estoque suficiente)
+# @name checkout
+POST {{baseUrl}}/api/checkout/{{userId}}
+Authorization: Bearer {{token}}
+
+@orderId = {{checkout.response.body.$.id}}
+
+### Checkout com carrinho vazio -> 409 Conflict (EmptyCartException)
+POST {{baseUrl}}/api/checkout/{{userId}}
+Authorization: Bearer {{token}}
+
+
+### ============================================================
+### ORDERS - /api/orders (dono OU ADMIN, exceto findAll/updateStatus/delete que são só ADMIN)
+### ============================================================
+
+### Listar todos os pedidos (requer ADMIN)
+GET {{baseUrl}}/api/orders?page=0&size=10
+Authorization: Bearer {{adminToken}}
+
+### Buscar pedido por id (dono)
+GET {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{token}}
+
+### Listar pedidos de um usuário
+GET {{baseUrl}}/api/orders/user/{{userId}}?page=0&size=10
+Authorization: Bearer {{token}}
+
+### Criar pedido manualmente (fluxo alternativo ao checkout - nasce vazio, sem itens)
+# @name createOrder
+POST {{baseUrl}}/api/orders
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "userId": {{userId}}
+}
+
+@manualOrderId = {{createOrder.response.body.$.id}}
+
+### Atualizar status do pedido (requer ADMIN)
+PUT {{baseUrl}}/api/orders/{{orderId}}/status
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "status": "SHIPPED"
+}
+
+### Excluir pedido (requer ADMIN)
+# DELETE {{baseUrl}}/api/orders/{{manualOrderId}}
+# Authorization: Bearer {{adminToken}}
+
+
+### ============================================================
+### ORDER-ITEMS - /api/order-items (dono OU ADMIN, exceto findAll)
+### ============================================================
+
+### Adicionar item ao pedido criado manualmente acima
+# @name createOrderItem
+POST {{baseUrl}}/api/order-items
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "orderId": {{manualOrderId}},
+  "productId": {{productId}},
+  "quantity": 1
+}
+
+@orderItemId = {{createOrderItem.response.body.$.id}}
+
+### Listar todos os itens de pedido (requer ADMIN)
+GET {{baseUrl}}/api/order-items?page=0&size=10
+Authorization: Bearer {{adminToken}}
+
+### Buscar item de pedido por id (dono)
+GET {{baseUrl}}/api/order-items/{{orderItemId}}
+Authorization: Bearer {{token}}
+
+### Atualizar quantidade do item de pedido
+PUT {{baseUrl}}/api/order-items/{{orderItemId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "quantity": 3
+}
+
+### Remover item de pedido
+DELETE {{baseUrl}}/api/order-items/{{orderItemId}}
+Authorization: Bearer {{token}}
