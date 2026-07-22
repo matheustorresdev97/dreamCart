@@ -3,6 +3,8 @@ import { getToken } from '@/lib/token-storage'
 
 const baseUrl = import.meta.env.VITE_API_URL
 
+export const apiBaseUrl = baseUrl
+
 interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown
   isFormData?: boolean
