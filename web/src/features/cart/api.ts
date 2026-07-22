@@ -1,5 +1,5 @@
 import { apiClient, pageableQuery } from '@/lib/api-client'
-import type { Page, Pageable } from '@/types/api'
+import { ApiError, type Page, type Pageable } from '@/types/api'
 import type { Cart, CartItem, CartItemRequest, CartItemUpdateRequest, CartRequest } from './types'
 
 export function listCarts(pageable?: Pageable) {
@@ -16,6 +16,17 @@ export function getCartByUserId(userId: number) {
 
 export function createCart(payload: CartRequest) {
   return apiClient.post<Cart>('/api/carts', payload)
+}
+
+export async function getOrCreateCartByUserId(userId: number): Promise<Cart> {
+  try {
+    return await getCartByUserId(userId)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return createCart({ userId })
+    }
+    throw error
+  }
 }
 
 export function deleteCart(id: number) {

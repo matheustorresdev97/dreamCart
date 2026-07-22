@@ -35,6 +35,14 @@ export function useCartByUserId(userId: number) {
   })
 }
 
+export function useMyCart(userId: number | undefined) {
+  return useQuery({
+    queryKey: cartKeys.byUser(userId ?? -1),
+    queryFn: () => cartApi.getOrCreateCartByUserId(userId as number),
+    enabled: userId !== undefined,
+  })
+}
+
 export function useCreateCart() {
   const queryClient = useQueryClient()
   return useMutation({
