@@ -63,7 +63,7 @@ public class ImageController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Baixar o arquivo da imagem", description = "Requer estar autenticado.")
+    @Operation(summary = "Baixar o arquivo da imagem", description = "Público, não requer autenticação.")
     @GetMapping("/{id}/download")
     public ResponseEntity<byte[]> download(@PathVariable Long id) {
         Image image = imageService.findById(id);
