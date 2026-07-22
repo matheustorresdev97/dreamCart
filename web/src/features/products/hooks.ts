@@ -12,10 +12,11 @@ export const productsKeys = {
   count: (brand: string, name: string) => [...productsKeys.all, 'count', brand, name] as const,
 }
 
-export function useProducts(pageable?: Pageable) {
+export function useProducts(pageable?: Pageable, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: productsKeys.list(pageable),
     queryFn: () => productsApi.listProducts(pageable),
+    enabled: options?.enabled ?? true,
   })
 }
 
@@ -27,11 +28,11 @@ export function useProduct(id: number) {
   })
 }
 
-export function useProductsByName(name: string, pageable?: Pageable) {
+export function useProductsByName(name: string, pageable?: Pageable, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: productsKeys.search('name', { name }, pageable),
     queryFn: () => productsApi.searchProductsByName(name, pageable),
-    enabled: name.length > 0,
+    enabled: name.length > 0 && (options?.enabled ?? true),
   })
 }
 
@@ -43,11 +44,11 @@ export function useProductsByBrand(brand: string, pageable?: Pageable) {
   })
 }
 
-export function useProductsByCategory(categoryId: number, pageable?: Pageable) {
+export function useProductsByCategory(categoryId: number, pageable?: Pageable, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: productsKeys.search('category', { categoryId }, pageable),
     queryFn: () => productsApi.searchProductsByCategory(categoryId, pageable),
-    enabled: Number.isFinite(categoryId),
+    enabled: Number.isFinite(categoryId) && (options?.enabled ?? true),
   })
 }
 

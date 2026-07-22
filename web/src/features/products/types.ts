@@ -8,6 +8,7 @@ export interface Product {
   inventory: number
   description: string
   category: Category
+  imageIds: number[]
 }
 
 export interface ProductRequest {

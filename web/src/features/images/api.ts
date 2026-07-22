@@ -1,5 +1,9 @@
-import { apiClient } from '@/lib/api-client'
+import { apiBaseUrl, apiClient } from '@/lib/api-client'
 import type { ProductImage } from './types'
+
+export function imageDownloadUrl(id: number) {
+  return `${apiBaseUrl}/api/images/${id}/download`
+}
 
 export function uploadImage(productId: number, file: File) {
   const formData = new FormData()
